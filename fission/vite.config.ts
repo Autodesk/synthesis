@@ -8,11 +8,26 @@ import { defineConfig } from "vitest/config"
 import type { TestRunEndReason } from "vitest/node"
 
 const basePath = "/fission/"
-const serverPort = 3000
-const dockerServerPort = 80
 
-const useLocalAPS = false
-const useSsl = false
+/**
+ * SYNTHESIS PARAMETERS
+ */
+
+// Developers can override any of these with SYNTHESIS_* variables in a local, gitignored `.env` file
+// (see `.env.template`). Variables set in the shell take precedence over the file.
+const localEnv = loadEnv("", process.cwd(), "SYNTHESIS_")
+
+const serverPort = Number(localEnv.SYNTHESIS_SERVER_PORT ?? 3000)
+
+const useSsl = ["true", "1"].includes(localEnv.SYNTHESIS_USE_SSL ?? "false")
+
+// APS configuration. These default to production; internal developers can override them in `.env`
+// to test against a locally running Synthesis API.
+const apsClientId = localEnv.SYNTHESIS_APS_CLIENT_ID ?? "GCxaewcLjsYlK8ud7Ka9AKf9dPwMR3e4GlybyfhAK2zvl3tU"
+const apsCallbackUrl = localEnv.SYNTHESIS_APS_CALLBACK_URL ?? "https://synthesis.autodesk.com/fission/"
+const apsAuthenticationBaseUrl = localEnv.SYNTHESIS_APS_AUTHENTICATION_BASE_URL ?? "https://developer.api.autodesk.com"
+const apsDataManagementBaseUrl = localEnv.SYNTHESIS_APS_DATA_MANAGEMENT_BASE_URL ?? "https://developer.api.autodesk.com"
+const apsUserinfoBaseUrl = localEnv.SYNTHESIS_APS_USERINFO_BASE_URL ?? "https://api.aps.autodesk.com"
 
 const plugins = [
     react(),
@@ -70,17 +85,6 @@ export default defineConfig(async ({ mode }) => {
           }
     proxies["/api/mira"] = assetProxy
     proxies["/api/match_configs"] = assetProxy
-    proxies["/api/aps"] = useLocalAPS
-        ? {
-              target: `http://localhost:${dockerServerPort}/`,
-              changeOrigin: true,
-              secure: false,
-          }
-        : {
-              target: `https://synthesis.autodesk.com/`,
-              changeOrigin: true,
-              secure: true,
-          }
     return {
         plugins: plugins,
         publicDir: "./public",
@@ -94,6 +98,11 @@ export default defineConfig(async ({ mode }) => {
         },
         define: {
             GIT_COMMIT: JSON.stringify(await getCommitHash()),
+            APS_CLIENT_ID: JSON.stringify(apsClientId),
+            APS_CALLBACK_URL: JSON.stringify(apsCallbackUrl),
+            APS_AUTHENTICATION_BASE_URL: JSON.stringify(apsAuthenticationBaseUrl),
+            APS_DATA_MANAGEMENT_BASE_URL: JSON.stringify(apsDataManagementBaseUrl),
+            APS_USERINFO_BASE_URL: JSON.stringify(apsUserinfoBaseUrl),
         },
         test: {
             setupFiles: ["src/test/TestSetup.browser.ts"],

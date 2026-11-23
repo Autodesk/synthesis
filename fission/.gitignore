@@ -34,3 +34,7 @@ coverage
 src/test/**/__screenshots__
 
 tsconfig.tsbuildinfo
+
+# Local overrides for vite.config.ts (see .env.template)
+.env
+.env.local
